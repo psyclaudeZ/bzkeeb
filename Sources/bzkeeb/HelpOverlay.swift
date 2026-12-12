@@ -3,12 +3,12 @@ import AppKit
 enum HelpOverlay {
     static func draw(in bounds: CGRect, prefix: String) {
         let size = CGSize(width: 680, height: 510)
-        let scale = min(1, min((bounds.width - 40) / size.width, (bounds.height - 40) / size.height))
-        guard scale > 0, let context = NSGraphicsContext.current?.cgContext else { return }
+        guard let layout = OverlayLayout(contentSize: size, in: bounds),
+              let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()
         defer { context.restoreGState() }
-        context.translateBy(x: bounds.midX - size.width * scale / 2, y: bounds.midY - size.height * scale / 2)
-        context.scaleBy(x: scale, y: scale)
+        context.translateBy(x: layout.frame.minX, y: layout.frame.minY)
+        context.scaleBy(x: layout.scale, y: layout.scale)
 
         OverlayStyle.drawPanel(CGRect(origin: .zero, size: size))
 
