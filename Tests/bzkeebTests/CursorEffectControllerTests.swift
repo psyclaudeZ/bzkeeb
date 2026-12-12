@@ -32,8 +32,10 @@ import Testing
     let target = CGPoint(x: primary.frame.midX, y: primary.frame.midY)
     controller.followCursor(at: target)
     // No timer/run-loop turn is required to follow a new event position.
-    #expect(window.frame.midX == target.x)
-    #expect(window.frame.midY == primary.frame.maxY - target.y)
+    // AppKit aligns window origins to pixels on scaled displays.
+    let pixel = 1 / primary.backingScaleFactor
+    #expect(abs(window.frame.midX - target.x) <= pixel)
+    #expect(abs(window.frame.midY - (primary.frame.maxY - target.y)) <= pixel)
 
     controller.hide()
     let hiddenFrame = window.frame

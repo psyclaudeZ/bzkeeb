@@ -347,11 +347,6 @@ private enum OverlayModel {
     case pointer(CGPoint, String)
 }
 
-private struct ScreenGeometry {
-    let screen: NSScreen
-    let cgBounds: CGRect
-}
-
 private final class OverlayView: NSView {
     let cgBounds: CGRect
     var showsCrosshair = true
@@ -477,62 +472,21 @@ private final class OverlayView: NSView {
 }
 
 private final class OverlayController {
-    private struct Entry {
-        let window: NSWindow
-        let view: OverlayView
+    private let windows = ScreenOverlayWindows { geometry in
+        OverlayView(frame: CGRect(origin: .zero, size: geometry.frame.size), cgBounds: geometry.cgBounds)
     }
-
-    private var entries: [Entry] = []
     var showsCrosshair = true
 
     func show(_ model: OverlayModel) {
-        ensureWindows()
-        for entry in entries {
-            entry.view.showsCrosshair = showsCrosshair
-            entry.view.model = model
-            entry.window.orderFrontRegardless()
+        windows.show { [showsCrosshair] view in
+            view.showsCrosshair = showsCrosshair
+            view.model = model
         }
     }
 
     func hide() {
-        for entry in entries {
-            entry.window.orderOut(nil)
-            entry.view.model = nil
-        }
-    }
-
-    private func ensureWindows() {
-        let geometries = currentScreenGeometries()
-        if entries.count == geometries.count { return }
-
-        for entry in entries {
-            entry.window.close()
-        }
-        entries.removeAll()
-
-        for geometry in geometries {
-            let window = NSWindow(
-                contentRect: geometry.screen.frame,
-                styleMask: .borderless,
-                backing: .buffered,
-                defer: false
-            )
-            window.setFrame(geometry.screen.frame, display: true)
-            window.isOpaque = false
-            window.backgroundColor = .clear
-            window.hasShadow = false
-            window.ignoresMouseEvents = true
-            window.hidesOnDeactivate = false
-            window.level = .statusBar
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-
-            let view = OverlayView(
-                frame: CGRect(origin: .zero, size: geometry.screen.frame.size),
-                cgBounds: geometry.cgBounds
-            )
-            window.contentView = view
-            entries.append(Entry(window: window, view: view))
-        }
+        windows.hide()
+        for entry in windows.entries { entry.view.model = nil }
     }
 }
 
@@ -1182,15 +1136,6 @@ private func eventTapCallback(
     guard let userInfo else { return Unmanaged.passUnretained(event) }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userInfo).takeUnretainedValue()
     return delegate.handleTapEvent(type: type, event: event)
-}
-
-private func currentScreenGeometries() -> [ScreenGeometry] {
-    NSScreen.screens.compactMap { screen in
-        guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-            return nil
-        }
-        return ScreenGeometry(screen: screen, cgBounds: CGDisplayBounds(CGDirectDisplayID(number.uint32Value)))
-    }
 }
 
 private func displayBounds(containing point: CGPoint) -> CGRect? {
