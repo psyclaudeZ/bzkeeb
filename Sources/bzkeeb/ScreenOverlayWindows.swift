@@ -2,8 +2,15 @@ import AppKit
 
 struct ScreenGeometry: Equatable {
     let frame: CGRect
+    let visibleFrame: CGRect
     let cgBounds: CGRect
     let backingScaleFactor: CGFloat
+
+    /// Convert AppKit's bottom-up screen coordinates to a flipped overlay view.
+    var contentBounds: CGRect {
+        CGRect(x: visibleFrame.minX - frame.minX, y: frame.maxY - visibleFrame.maxY,
+               width: visibleFrame.width, height: visibleFrame.height)
+    }
 }
 
 func currentScreenGeometries() -> [ScreenGeometry] {
@@ -11,7 +18,7 @@ func currentScreenGeometries() -> [ScreenGeometry] {
         guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
             return nil
         }
-        return ScreenGeometry(frame: screen.frame,
+        return ScreenGeometry(frame: screen.frame, visibleFrame: screen.visibleFrame,
                               cgBounds: CGDisplayBounds(CGDirectDisplayID(number.uint32Value)),
                               backingScaleFactor: screen.backingScaleFactor)
     }
@@ -28,13 +35,16 @@ final class ScreenOverlayWindows<View: NSView> {
     private var geometries: [ScreenGeometry] = []
     private let screens: () -> [ScreenGeometry]
     private let makeView: (ScreenGeometry) -> View
+    private let level: NSWindow.Level
     private var configureView: ((View) -> Void)?
     private var screenObserver: NSObjectProtocol?
 
     init(screens: @escaping () -> [ScreenGeometry] = currentScreenGeometries,
+         level: NSWindow.Level = .statusBar,
          makeView: @escaping (ScreenGeometry) -> View) {
         self.screens = screens
         self.makeView = makeView
+        self.level = level
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.refresh() }
@@ -67,7 +77,7 @@ final class ScreenOverlayWindows<View: NSView> {
                 window.hasShadow = false
                 window.ignoresMouseEvents = true
                 window.hidesOnDeactivate = false
-                window.level = .statusBar
+                window.level = level
                 window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
                 let view = makeView(geometry)
                 window.contentView = view

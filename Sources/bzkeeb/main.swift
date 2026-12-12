@@ -349,13 +349,15 @@ private enum OverlayModel {
 
 private final class OverlayView: NSView {
     let cgBounds: CGRect
+    let contentBounds: CGRect
     var showsCrosshair = true
     var model: OverlayModel? {
         didSet { needsDisplay = true }
     }
 
-    init(frame: CGRect, cgBounds: CGRect) {
+    init(frame: CGRect, cgBounds: CGRect, contentBounds: CGRect) {
         self.cgBounds = cgBounds
+        self.contentBounds = contentBounds
         super.init(frame: frame)
     }
 
@@ -371,7 +373,7 @@ private final class OverlayView: NSView {
 
         switch model {
         case .help(let prefix):
-            HelpOverlay.draw(in: bounds, prefix: prefix)
+            HelpOverlay.draw(in: contentBounds, prefix: prefix)
 
         case .status(let text):
             drawStatus(text)
@@ -467,13 +469,14 @@ private final class OverlayView: NSView {
     }
 
     private func drawStatus(_ text: String) {
-        OverlayStyle.drawLabel(text, in: bounds)
+        OverlayStyle.drawLabel(text, in: contentBounds)
     }
 }
 
 private final class OverlayController {
     private let windows = ScreenOverlayWindows { geometry in
-        OverlayView(frame: CGRect(origin: .zero, size: geometry.frame.size), cgBounds: geometry.cgBounds)
+        OverlayView(frame: CGRect(origin: .zero, size: geometry.frame.size), cgBounds: geometry.cgBounds,
+                    contentBounds: geometry.contentBounds)
     }
     var showsCrosshair = true
 
