@@ -757,7 +757,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        let title = NSMenuItem(title: "bzkeeb plumbing prototype", action: nil, keyEquivalent: "")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let title = NSMenuItem(title: version.map { "bzkeeb \($0)" } ?? "bzkeeb", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
         menu.addItem(.separator())
