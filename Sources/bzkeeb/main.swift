@@ -95,6 +95,7 @@ private final class SettingsWindowController: NSWindowController, NSWindowDelega
     private var selectedEffect: CursorEffect = .waves
     private var previewTimer: Timer?
     private let cursorPreview = CursorEffectController()
+    private let launchAtLogin = LaunchAtLoginControl()
     private let blocklist = AppBlocklistView(frame: NSRect(x: 440, y: 104, width: 296, height: 490))
 
     init(config: AppConfig, onSave: @escaping (AppConfig) -> Void) {
@@ -217,6 +218,9 @@ private final class SettingsWindowController: NSWindowController, NSWindowDelega
         testButton.frame = NSRect(x: 24, y: 65, width: 225, height: 32)
         contentView.addSubview(testButton)
 
+        launchAtLogin.button.frame = NSRect(x: 24, y: 24, width: 300, height: 24)
+        contentView.addSubview(launchAtLogin.button)
+
         let cancelButton = NSButton(title: "Cancel", target: self, action: #selector(cancel))
         cancelButton.frame = NSRect(x: 572, y: 20, width: 78, height: 32)
         cancelButton.bezelStyle = .rounded
@@ -232,6 +236,7 @@ private final class SettingsWindowController: NSWindowController, NSWindowDelega
     }
 
     private func setConfig(_ config: AppConfig) {
+        launchAtLogin.reload()
         blocklist.bundleIdentifiers = config.blockedAppIdentifiers
         selectedEffect = config.cursorEffect
         effectEnabled.state = config.cursorEffectsEnabled ? .on : .off
@@ -279,7 +284,7 @@ private final class SettingsWindowController: NSWindowController, NSWindowDelega
 
     @objc private func save() {
         let modifiers = selectedModifiers
-        guard !modifiers.isEmpty else { return }
+        guard !modifiers.isEmpty, launchAtLogin.save() else { return }
         onSave(AppConfig(activationModifiers: modifiers, cursorEffect: selectedEffect,
                          cursorEffectsEnabled: effectEnabled.state == .on,
                          cursorEffectsAutoHide: effectAutoHide.state == .on,
