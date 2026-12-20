@@ -21,7 +21,7 @@ elif name == "security":
     else:
         print('  1) 0123456789ABCDEF0123456789ABCDEF01234567 "bzkeeb Local Development"')
 elif name == "swift":
-    binary = pathlib.Path(".build/debug/bzkeeb")
+    binary = pathlib.Path(".build", sys.argv[sys.argv.index("-c") + 1], "bzkeeb")
     binary.parent.mkdir(parents=True, exist_ok=True)
     binary.write_text("new executable")
 elif name == "codesign" and "--verify" in sys.argv:
@@ -49,11 +49,11 @@ class BuildSigningTests(unittest.TestCase):
             command.chmod(0o755)
         self.log = self.root / "calls.jsonl"
 
-    def build(self, **overrides):
+    def build(self, *args, **overrides):
         environment = dict(os.environ, PATH=f"{self.bin_dir}:/usr/bin:/bin",
                            BZKEEB_TEST_LOG=str(self.log), BZKEEB_SIGNING_IDENTITY="bzkeeb Local Development")
         environment.update(overrides)
-        return subprocess.run(["/bin/zsh", str(self.root / "scripts/build-app.sh")],
+        return subprocess.run(["/bin/zsh", str(self.root / "scripts/build-app.sh"), *args],
                               env=environment, capture_output=True, text=True)
 
     def calls(self):
@@ -62,12 +62,22 @@ class BuildSigningTests(unittest.TestCase):
     def test_signs_with_persistent_identity_and_verifies_before_success(self):
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / ".build/debug/bzkeeb").is_file())
         signing = [call for call in self.calls() if call[0] == "codesign"]
         self.assertEqual(signing[0][signing[0].index("--sign") + 1], IDENTITY)
         self.assertIn("--verify", signing[1])
         self.assertIn("--strict", signing[1])
         self.assertIn("--display", signing[2])
         self.assertEqual(self.binary.read_text(), "new executable")
+
+    def test_release_uses_optimized_executable_and_persistent_signature(self):
+        result = self.build("--release")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / ".build/release/bzkeeb").is_file())
+        self.assertEqual(self.binary.read_text(), "new executable")
+        signing = [call for call in self.calls() if call[0] == "codesign"]
+        self.assertIn(IDENTITY, signing[0])
+        self.assertIn("--verify", signing[1])
 
     def test_missing_or_adhoc_identity_never_replaces_installed_app(self):
         for identity in ["-", "missing identity", "0" * 40]:

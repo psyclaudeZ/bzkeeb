@@ -8,6 +8,14 @@ app_root="$repo_root/dist/bzkeeb.app"
 
 cd "$repo_root"
 
+configuration=debug
+if [[ $# -eq 1 && "$1" == --release ]]; then
+    configuration=release
+elif [[ $# -ne 0 ]]; then
+    echo "Usage: $0 [--release]" >&2
+    exit 1
+fi
+
 if pgrep -ix bzkeeb >/dev/null 2>&1; then
     echo "bzkeeb is running. Quit it before rebuilding so macOS does not see an invalid in-place code signature." >&2
     exit 1
@@ -39,7 +47,7 @@ fi
 export CLANG_MODULE_CACHE_PATH="$build_root/clang-module-cache"
 export SWIFTPM_MODULECACHE_OVERRIDE="$build_root/swift-module-cache"
 
-swift build -c debug --disable-sandbox
+swift build -c "$configuration" --disable-sandbox
 
 # A case-only path change does not rename an existing bundle on macOS.
 # Move through a temporary directory to preserve the lowercase spelling.
@@ -64,7 +72,7 @@ staged_executable="$app_root/Contents/MacOS/.bzkeeb-old"
 if [ -e "$old_executable" ]; then
     mv "$old_executable" "$staged_executable"
 fi
-cp "$build_root/debug/bzkeeb" "$app_root/Contents/MacOS/bzkeeb"
+cp "$build_root/$configuration/bzkeeb" "$app_root/Contents/MacOS/bzkeeb"
 rm -f "$staged_executable"
 
 codesign --force --sign "$signing_hash" --timestamp=none "$app_root"
