@@ -26,11 +26,12 @@ struct LaunchAtLogin {
         // Saving other settings must preserve changes made in System Settings.
         guard enabled != initiallyEnabled else { return }
         switch (enabled, service.status) {
-        case (true, .enabled), (false, .notRegistered):
+        case (true, .enabled), (false, .notRegistered), (false, .notFound):
             return
         case (true, .requiresApproval):
             throw Failure.approvalRequired
-        case (true, .notRegistered):
+        case (true, .notRegistered), (true, .notFound):
+            // macOS can report a missing main-app login record before the first registration.
             do {
                 try service.register()
             } catch {

@@ -27,7 +27,7 @@ final class LaunchAtLoginControl {
         } catch {
             alert.messageText = "Couldn’t change Launch at Login"
             alert.informativeText = error is LaunchAtLogin.Failure
-                ? "Open bzkeeb from Applications and try again."
+                ? "macOS couldn’t confirm the change. Check bzkeeb in System Settings → General → Login Items."
                 : error.localizedDescription
             alert.runModal()
         }
