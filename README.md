@@ -1,11 +1,21 @@
-# bzkeeb (WIP)
+# bzkeeb
 
-Keyboard mouse for macOS.
+Click, scroll, and drag from the keyboard on macOS. Press `⌃⌥F` to label
+clickable controls, then type a label to click it.
 
-```sh
-./scripts/build-app.sh
-open dist/bzkeeb.app
-```
+## Install
+
+[Download the DMG](https://github.com/psyclaudeZ/bzkeeb/releases/latest) for Apple silicon Macs running macOS 13 or later.
+The app is locally signed and hasn’t been notarized by Apple.
+
+1. Open the DMG, drag **bzkeeb** to **Applications**, then eject the disk image.
+2. Open **bzkeeb** from Applications. Look for **BK** in the menu bar.
+3. Allow Accessibility access when prompted. bzkeeb uses it to recognize
+   shortcuts, find controls in the active app, and move and click the pointer.
+4. Press `⌃⌥/` for help. Press `Esc` to exit.
+
+To start bzkeeb when you sign in, choose **BK → Settings**, select
+**Launch at Login**, and click **Save**.
 
 ## Keys
 
